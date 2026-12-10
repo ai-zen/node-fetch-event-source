@@ -1,12 +1,7 @@
 # Node Fetch Event Source
 
-This package is a fork of [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source), published as `@ai-zen/node-fetch-event-source`.
 
-> **Issues**: report them [here](https://github.com/ai-zen/node-fetch-event-source/issues) - this is where the
-> package is maintained and where fixes land. The upstream code has been dormant since early 2023, so a report
-> filed on the [upstream tracker](https://github.com/Azure/fetch-event-source/issues) is unlikely to be acted on.
-> If the same problem reproduces with the upstream package, a cross-link there is welcome, but the fix still
-> happens here. Issues are handled on a best-effort basis, with no response-time promise.
+This package is a fork of [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source), published as `@ai-zen/node-fetch-event-source`.
 
 This package provides a better API for making [Event Source requests](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) - also known as server-sent events - with all the features available in the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API).
 
@@ -137,14 +132,4 @@ The test toolchain needs Node.js >= 22.12 (vitest 5); the published package itse
 
 # Contributing
 
-This project welcomes contributions and suggestions.  Most contributions require you to agree to a
-Contributor License Agreement (CLA) declaring that you have the right to, and actually do, grant us
-the rights to use your contribution. For details, visit https://cla.opensource.microsoft.com.
-
-When you submit a pull request, a CLA bot will automatically determine whether you need to provide
-a CLA and decorate the PR appropriately (e.g., status check, comment). Simply follow the instructions
-provided by the bot. You will only need to do this once across all repos using our CLA.
-
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
-For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or
-contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
+Bug reports, feature requests and pull requests are welcome in [this repository](https://github.com/ai-zen/node-fetch-event-source) - its [issue tracker](https://github.com/ai-zen/node-fetch-event-source/issues) is the place to start, and issues are handled on a best-effort basis. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, the release process and what makes a useful bug report. This fork inherits no contributor license agreement from the upstream project.
