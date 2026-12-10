@@ -10,9 +10,11 @@ const LastEventId = 'last-event-id';
 
 export interface FetchEventSourceInit extends RequestInit {
     /**
-     * The request headers. FetchEventSource only supports the Record<string,string> format.
+     * The request headers, in any form `fetch` accepts: a plain object, a `Headers`
+     * instance, or an array of `[name, value]` pairs. They are copied before use,
+     * so the caller's object is never mutated.
      */
-    headers?: Record<string, string>,
+    headers?: HeadersInit,
 
     /**
      * Called when a response is received. Use this to validate that the response
@@ -70,10 +72,19 @@ export function fetchEventSource(input: RequestInfo, {
     ...rest
 }: FetchEventSourceInit) {
     return new Promise<void>((resolve, reject) => {
-        // make a copy of the input headers since we may modify it below:
-        const headers = { ...inputHeaders };
+        // make a mutable copy of the input headers, since we add `accept` and
+        // rewrite `last-event-id` on every attempt - never touch the caller's:
+        const headers = toPlainHeaders(inputHeaders);
         if (!headers.accept) {
             headers.accept = EventStreamContentType;
+        }
+
+        // A signal that was aborted before this call can never fire the 'abort'
+        // event below, so without this check the request would be opened and
+        // streamed (or retried) even though the caller already cancelled:
+        if (inputSignal?.aborted) {
+            resolve();
+            return;
         }
 
         let curRequestController: AbortController | undefined;
@@ -169,3 +180,41 @@ function defaultOnOpen(response: Response) {
         throw new Error(`Expected content-type to be ${EventStreamContentType}, Actual: ${contentType}`);
     }
 }
+
+/**
+ * Normalises whatever the caller passed as `headers` into a plain object.
+ *
+ * `fetch` accepts three shapes, but this library needs a mutable bag it can
+ * rewrite on every attempt (`accept`, `last-event-id`). Spreading a `Headers`
+ * instance with `{ ...headers }` yields `{}` - no own enumerable properties - so
+ * custom headers used to disappear without any error. Doing the copy explicitly
+ * keeps all three shapes working while leaving the caller's object untouched.
+ */
+function toPlainHeaders(input?: HeadersInit): Record<string, string> {
+    if (!input) {
+        return {};
+    }
+
+    // an array of [name, value] pairs. Checked before the Headers-like branch
+    // below, because arrays have a forEach method of their own:
+    if (Array.isArray(input)) {
+        const headers: Record<string, string> = {};
+        for (const [key, value] of input) {
+            headers[key] = value;
+        }
+        return headers;
+    }
+
+    // a Headers instance, or anything Headers-like (fetch polyfills, undici):
+    if (typeof (input as Headers).forEach === 'function') {
+        const headers: Record<string, string> = {};
+        (input as Headers).forEach((value, key) => {
+            headers[key] = value;
+        });
+        return headers;
+    }
+
+    // a plain object (the only shape left once the two above are excluded):
+    return { ...(input as Record<string, string>) };
+}
+
