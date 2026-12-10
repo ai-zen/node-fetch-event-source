@@ -52,11 +52,13 @@ await fetchEventSource('/api/sse', {
 });
 ```
 
-> 注意：`headers` 仅支持 `Record<string, string>` 格式（不兼容 `Headers` 实例）。
+> 注意：`headers` 支持 `fetch` 接受的全部形式：`Record<string, string>`、`Headers` 实例，或 `[name, value]` 数组。
 
 ## 使用 AbortController 取消
 
 传入 `signal` 即可在需要时中止连接。当 `signal` 触发 `abort` 时，资源会被释放，并且 `fetchEventSource` 返回的 Promise 会被 resolve（不会进入 `onerror` 重试流程）。
+
+若传入的 `signal` 在调用前就已是 aborted 状态，则不会发起任何请求，Promise 直接 resolve。
 
 ```ts
 import { fetchEventSource } from '@ai-zen/node-fetch-event-source';
