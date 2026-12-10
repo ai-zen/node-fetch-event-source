@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 2.3.0
 
 ### Added
 - `headers` may now also be a **function** (`() => HeadersInit | Promise<HeadersInit>`),
