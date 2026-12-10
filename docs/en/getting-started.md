@@ -52,11 +52,13 @@ await fetchEventSource('/api/sse', {
 });
 ```
 
-> Note: `headers` only supports the `Record<string, string>` format (not compatible with a `Headers` instance).
+> Note: `headers` accepts every shape `fetch` does: a `Record<string, string>`, a `Headers` instance, or an array of `[name, value]` pairs.
 
 ## Cancelling with AbortController
 
 Pass a `signal` to abort the connection when needed. When the `signal` fires an `abort`, resources are released and the Promise returned by `fetchEventSource` is resolved (it will not enter the `onerror` retry flow).
+
+If the `signal` is already aborted before the call, no request is opened at all and the Promise resolves immediately.
 
 ```ts
 import { fetchEventSource } from '@ai-zen/node-fetch-event-source';

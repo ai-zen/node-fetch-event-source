@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 2.2.1
+
+### Fixed
+- An `AbortSignal` that was **already aborted** before the call was silently ignored: the
+  request was still opened, messages were delivered, and the returned promise never settled,
+  because only the future `abort` event was listened for. Such a call now resolves immediately
+  without opening a connection (upstream issue #98).
+- `headers` now accepts every shape `fetch` does: a plain object, a `Headers` instance, or an
+  array of `[name, value]` pairs. Previously a `Headers` instance was spread into an empty
+  object, so **all custom headers were dropped without any error** (upstream issue #37).
+- Source maps now embed their sources (`inlineSources`). `src/` is not part of the published
+  package, so the previous maps pointed at files that do not exist and `source-map-loader`
+  (create-react-app, webpack) warned about every file it touched (upstream issue #18).
+
+### Changed
+- `npm run verify:dist` also asserts that every shipped source map embeds its sources, so the
+  packaging regression above cannot come back unnoticed.
+
 ## 2.2.0
 
 Tooling and correctness release. The public API is unchanged, but note the `onmessage` dispatch

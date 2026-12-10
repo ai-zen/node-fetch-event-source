@@ -364,6 +364,58 @@ describe('fetchEventSource', () => {
         }
     });
 
+    it('does not open a connection when the signal is already aborted', async () => {
+        const controller = new AbortController();
+        controller.abort();
+
+        await withServer((_req, res) => {
+            openStream(res);
+            res.end('data: never\n\n');
+        }, async server => {
+            const messages: EventSourceMessage[] = [];
+
+            await expect(fetchEventSource(server.url, {
+                signal: controller.signal,
+                onmessage: msg => messages.push(msg),
+            })).resolves.toBeUndefined();
+
+            expect(server.requests).toHaveLength(0);
+            expect(messages).toEqual([]);
+        });
+    });
+
+    it('accepts headers as a Headers instance or as an array of pairs', async () => {
+        await withServer((_req, res) => {
+            openStream(res);
+            res.end('data: ok\n\n');
+        }, async server => {
+            await fetchEventSource(server.url, { headers: new Headers({ 'x-test': 'from-headers' }) });
+            await fetchEventSource(server.url, { headers: [['x-test', 'from-pairs']] });
+
+            expect(server.requests).toHaveLength(2);
+            expect(server.requests[0].headers['x-test']).toBe('from-headers');
+            expect(server.requests[1].headers['x-test']).toBe('from-pairs');
+            // accept is still defaulted for every accepted header shape:
+            expect(server.requests[0].headers.accept).toBe(EventStreamContentType);
+            expect(server.requests[1].headers.accept).toBe(EventStreamContentType);
+        });
+    });
+
+    it('does not mutate the headers object it was given', async () => {
+        const headers = { 'x-test': 'yes' };
+
+        await withServer((_req, res) => {
+            openStream(res);
+            res.end('data: ok\n\n');
+        }, async server => {
+            await fetchEventSource(server.url, { headers });
+
+            expect(server.requests[0].headers.accept).toBe(EventStreamContentType);
+            // the default accept header was added to a copy, not to the caller's object:
+            expect(headers).toEqual({ 'x-test': 'yes' });
+        });
+    });
+
     it('uses a custom fetch implementation', async () => {
         const delegate = globalThis.fetch;
         const calls: string[] = [];
