@@ -36,7 +36,7 @@ It extends [`RequestInit`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 | Field | Type | Description |
 |------|------|------|
-| `headers` | `HeadersInit` | The request headers, in every shape `fetch` accepts: a plain object, a `Headers` instance, or an array of `[name, value]` pairs. They are copied before use, so the caller's object is never mutated. If `accept` is not set, it is defaulted to `EventStreamContentType`. |
+| `headers` | `HeadersInit \| HeadersFactory` | The request headers, in every shape `fetch` accepts: a plain object, a `Headers` instance, or an array of `[name, value]` pairs — or a **function** (sync or returning a promise) that is called before *every* attempt, which is how short-lived tokens stay fresh. Headers are copied before use, so the caller's object is never mutated. If `accept` is not set, it is defaulted to `EventStreamContentType`. An error thrown by the function is routed to `onerror`. |
 | `signal` | `AbortSignal` | From `RequestInit`. When aborted, resources are released and it resolves. |
 | `onopen` | `(response: Response) => Promise<void>` | Called when a response is received, used to validate that the response matches expectations (throw if it does not). When absent, the default validation is used: the `Content-Type` must start with `text/event-stream`. |
 | `onmessage` | `(ev: EventSourceMessage) => void` | Called for each complete event message received. **All** events trigger it, including those with a custom `event` field. Note that blocks carrying **no `data`** (keep-alive comments such as `: keep-alive`, or `id`/`retry`-only blocks) are not dispatched, as the Event Stream specification requires. |

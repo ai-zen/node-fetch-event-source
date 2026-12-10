@@ -52,7 +52,22 @@ await fetchEventSource('/api/sse', {
 });
 ```
 
-> Note: `headers` accepts every shape `fetch` does: a `Record<string, string>`, a `Headers` instance, or an array of `[name, value]` pairs.
+> Note: `headers` accepts every shape `fetch` does: a `Record<string, string>`, a `Headers` instance, or an array of `[name, value]` pairs - or a **function** (sync or returning a promise) that is called before every attempt.
+
+Short-lived tokens therefore need no manual expiry handling - a reconnect fetches a fresh one:
+
+```ts
+await fetchEventSource('/api/sse', {
+  headers: async () => ({
+    authorization: `Bearer ${await getAccessToken()}`
+  }),
+  onmessage(ev) {
+    console.log(ev.data);
+  }
+});
+```
+
+An error thrown by the function is routed to `onerror`, so you can retry or stop.
 
 ## Cancelling with AbortController
 

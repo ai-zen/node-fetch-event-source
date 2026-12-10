@@ -52,7 +52,22 @@ await fetchEventSource('/api/sse', {
 });
 ```
 
-> 注意：`headers` 支持 `fetch` 接受的全部形式：`Record<string, string>`、`Headers` 实例，或 `[name, value]` 数组。
+> 注意：`headers` 支持 `fetch` 接受的全部形式：`Record<string, string>`、`Headers` 实例，或 `[name, value]` 数组；也可以传一个**函数**（同步或返回 Promise），每次请求前都会调用一次。
+
+短期 token 因此不必自己处理过期——重连时会自动重新取值：
+
+```ts
+await fetchEventSource('/api/sse', {
+  headers: async () => ({
+    authorization: `Bearer ${await getAccessToken()}`
+  }),
+  onmessage(ev) {
+    console.log(ev.data);
+  }
+});
+```
+
+若函数抛错，错误会进入 `onerror`，你可以选择重试或终止。
 
 ## 使用 AbortController 取消
 

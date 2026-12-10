@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## Unreleased
+
+### Added
+- `headers` may now also be a **function** (`() => HeadersInit | Promise<HeadersInit>`),
+  called before *every* attempt. This is what makes short-lived auth tokens work: the
+  reconnect picks up the refreshed token instead of resending the one captured at the
+  first request, which previously turned token expiry into a permanent 401 retry loop
+  (upstream issue #33).
+- `last-event-id` is now tracked separately from the caller's headers and merged into
+  whatever the factory returns, so a factory that produces a fresh object on every
+  attempt no longer drops it. A caller-supplied `last-event-id` still applies until the
+  server sends an id of its own.
+- `FetchEventSourceInit` extends `Omit<RequestInit, 'headers'>`, so the widened `headers`
+  type stays compatible with `RequestInit`.
+
+### Docs
+- Added the backoff recipe on top of `onerror`'s return value (upstream #57) and spelled
+  out that cancelling through `signal` fires neither `onclose` nor `onerror`, with the
+  two-line way to observe cancellation (upstream #100).
+
 ## 2.2.1
 
 ### Fixed

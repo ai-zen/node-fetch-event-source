@@ -8,13 +8,23 @@ export const EventStreamContentType = 'text/event-stream';
 const DefaultRetryInterval = 1000;
 const LastEventId = 'last-event-id';
 
-export interface FetchEventSourceInit extends RequestInit {
+/**
+ * Produces the request headers for a single attempt. Returning a promise is fine:
+ * it is awaited before the request is made, which is what makes short-lived auth
+ * tokens possible - the function runs again on every reconnect.
+ */
+export type HeadersFactory = () => HeadersInit | Promise<HeadersInit>;
+
+export interface FetchEventSourceInit extends Omit<RequestInit, 'headers'> {
     /**
-     * The request headers, in any form `fetch` accepts: a plain object, a `Headers`
-     * instance, or an array of `[name, value]` pairs. They are copied before use,
-     * so the caller's object is never mutated.
+     * The request headers: either the headers themselves - in any form `fetch`
+     * accepts (a plain object, a `Headers` instance, or `[name, value]` pairs) -
+     * or a function returning them. A function is called before *every* attempt,
+     * so a refreshed token is picked up on reconnect instead of being frozen at
+     * the first request. Headers are always copied, so the caller's object is
+     * never mutated.
      */
-    headers?: HeadersInit,
+    headers?: HeadersInit | HeadersFactory,
 
     /**
      * Called when a response is received. Use this to validate that the response
@@ -72,19 +82,35 @@ export function fetchEventSource(input: RequestInfo, {
     ...rest
 }: FetchEventSourceInit) {
     return new Promise<void>((resolve, reject) => {
-        // make a mutable copy of the input headers, since we add `accept` and
-        // rewrite `last-event-id` on every attempt - never touch the caller's:
-        const headers = toPlainHeaders(inputHeaders);
-        if (!headers.accept) {
-            headers.accept = EventStreamContentType;
-        }
-
         // A signal that was aborted before this call can never fire the 'abort'
         // event below, so without this check the request would be opened and
         // streamed (or retried) even though the caller already cancelled:
         if (inputSignal?.aborted) {
             resolve();
             return;
+        }
+
+        // the last id seen on the wire; overrides whatever `last-event-id` the
+        // caller supplies, and an empty id removes the header for good:
+        let lastEventId: string | undefined;
+
+        async function resolveHeaders(): Promise<Record<string, string>> {
+            const resolved = typeof inputHeaders === 'function' ? await inputHeaders() : inputHeaders;
+            const headers = toPlainHeaders(resolved);
+
+            if (!headers.accept) {
+                headers.accept = EventStreamContentType;
+            }
+
+            if (lastEventId !== undefined) {
+                if (lastEventId) {
+                    headers[LastEventId] = lastEventId;
+                } else {
+                    delete headers[LastEventId];
+                }
+            }
+
+            return headers;
         }
 
         let curRequestController: AbortController | undefined;
@@ -130,6 +156,9 @@ export function fetchEventSource(input: RequestInfo, {
             const requestController = new AbortController();
             curRequestController = requestController;
             try {
+                // resolved per attempt, so a headers factory sees every reconnect:
+                const headers = await resolveHeaders();
+
                 const response = await fetchFn(input, {
                     ...rest,
                     headers,
@@ -139,13 +168,9 @@ export function fetchEventSource(input: RequestInfo, {
                 await onopen(response);
 
                 await getBytes(response.body!, getLines(getMessages(id => {
-                    if (id) {
-                        // store the id and send it back on the next retry:
-                        headers[LastEventId] = id;
-                    } else {
-                        // don't send the last-event-id header anymore:
-                        delete headers[LastEventId];
-                    }
+                    // remember the id: it is sent back as `last-event-id` on the
+                    // next attempt, and an empty id clears it
+                    lastEventId = id;
                 }, retry => {
                     retryInterval = retry;
                 }, onmessage)));

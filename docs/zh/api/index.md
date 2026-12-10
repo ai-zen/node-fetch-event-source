@@ -36,7 +36,7 @@ function fetchEventSource(
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `headers` | `HeadersInit` | 请求头，支持 `fetch` 接受的全部形式：普通对象、`Headers` 实例、`[name, value]` 数组。内部会先复制再使用，不会修改调用方传入的对象。若未设置 `accept`，会默认填充为 `EventStreamContentType`。 |
+| `headers` | `HeadersInit \| HeadersFactory` | 请求头，支持 `fetch` 接受的全部形式：普通对象、`Headers` 实例、`[name, value]` 数组；也可以是一个**函数**（同步或返回 Promise），每次请求前调用一次，用于刷新短期 token。内部会先复制再使用，不会修改调用方传入的对象。若未设置 `accept`，会默认填充为 `EventStreamContentType`。函数抛出的错误会进入 `onerror`。 |
 | `signal` | `AbortSignal` | 来自 `RequestInit`。中止时会释放资源并 resolve。 |
 | `onopen` | `(response: Response) => Promise<void>` | 收到响应时调用，用于校验响应是否符合预期（不匹配则抛出）。缺省时使用默认校验：`Content-Type` 需以 `text/event-stream` 开头。 |
 | `onmessage` | `(ev: EventSourceMessage) => void` | 每收到一条完整事件消息时调用。**所有**事件都会触发，包括自定义 `event` 字段。注意：**不含 `data` 的块不会派发**（如 `: keep-alive` 心跳注释、仅含 `id`/`retry` 的块），这是 Event Stream 规范的要求。 |

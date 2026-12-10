@@ -401,6 +401,114 @@ describe('fetchEventSource', () => {
         });
     });
 
+    it('calls a headers factory before every attempt', async () => {
+        let calls = 0;
+
+        await withServer((_req, res, attempt) => {
+            if (attempt === 1) {
+                res.writeHead(503, { 'content-type': 'text/plain' });
+                res.end('unavailable');
+                return;
+            }
+            openStream(res);
+            res.end('data: ok\n\n');
+        }, async server => {
+            await fetchEventSource(server.url, {
+                headers: () => ({ 'x-attempt': String(++calls) }),
+                onerror: () => 20,
+            });
+
+            expect(calls).toBe(2);
+            expect(server.requests).toHaveLength(2);
+            expect(server.requests[0].headers['x-attempt']).toBe('1');
+            expect(server.requests[1].headers['x-attempt']).toBe('2');
+        });
+    });
+
+    it('awaits an async headers factory and picks up a refreshed token', async () => {
+        let token = 'stale';
+
+        await withServer((_req, res, attempt) => {
+            if (attempt === 1) {
+                res.writeHead(401, { 'content-type': 'text/plain' });
+                res.end('expired');
+                return;
+            }
+            openStream(res);
+            res.end('data: ok\n\n');
+        }, async server => {
+            const refresh = async () => {
+                const current = token;
+                token = 'fresh'; // the reconnect sees the refreshed value
+                return { authorization: `Bearer ${current}` };
+            };
+
+            const messages: EventSourceMessage[] = [];
+            await fetchEventSource(server.url, {
+                headers: refresh,
+                onmessage: msg => messages.push(msg),
+                onerror: () => 20,
+            });
+
+            expect(server.requests[0].headers.authorization).toBe('Bearer stale');
+            expect(server.requests[1].headers.authorization).toBe('Bearer fresh');
+            expect(messages.map(msg => msg.data)).toEqual(['ok']);
+        });
+    });
+
+    it('routes a throwing headers factory to onerror', async () => {
+        const failure = new Error('token refresh failed');
+
+        await withServer((_req, res) => {
+            openStream(res);
+            res.end('data: never\n\n');
+        }, async server => {
+            const errors: unknown[] = [];
+
+            await expect(fetchEventSource(server.url, {
+                headers: () => { throw failure; },
+                onerror(err) {
+                    errors.push(err);
+                    throw err;
+                },
+            })).rejects.toBe(failure);
+
+            expect(errors).toHaveLength(1);
+            expect(server.requests).toHaveLength(0);
+        });
+    });
+
+    it('combines a headers factory with last-event-id', async () => {
+        let sawFirstMessage: (() => void) | undefined;
+        const firstMessageSeen = new Promise<void>(resolve => sawFirstMessage = resolve);
+
+        await withServer((_req, res, attempt) => {
+            openStream(res);
+            if (attempt === 1) {
+                res.write('id: 99\ndata: first\n\n');
+                void firstMessageSeen.then(() => res.destroy());
+                return;
+            }
+            res.end('data: second\n\n');
+        }, async server => {
+            const messages: EventSourceMessage[] = [];
+
+            await fetchEventSource(server.url, {
+                // a brand new object on every attempt: last-event-id still has to
+                // survive, because the library tracks it separately
+                headers: () => ({ 'x-fresh': 'yes' }),
+                onmessage(msg) {
+                    messages.push(msg);
+                    if (msg.data === 'first') sawFirstMessage?.();
+                },
+            });
+
+            expect(messages.map(msg => msg.data)).toEqual(['first', 'second']);
+            expect(server.requests[1].headers['last-event-id']).toBe('99');
+            expect(server.requests[1].headers['x-fresh']).toBe('yes');
+        });
+    });
+
     it('does not mutate the headers object it was given', async () => {
         const headers = { 'x-test': 'yes' };
 
