@@ -106,6 +106,54 @@ fetchEventSource('/api/sse', {
 
 Many servers periodically send a comment block such as `: keep-alive\n\n` to hold the connection open. Per the specification a block without `data` is never dispatched, so such heartbeats do **not** reach `onmessage` and do not touch `last-event-id` or the retry interval — there is no filtering to write on your side.
 
+## Backing Off Between Reconnects
+
+The retry interval is fixed by default: 1000ms, or whatever the server sends in `retry:`. With many clients, a single outage makes all of them reconnect in the same instant, which multiplies the load on whatever just recovered.
+
+Because the return value of `onerror` *is* the next interval, backoff needs no extra API:
+
+```ts
+let attempt = 0;
+
+fetchEventSource('/api/sse', {
+  onopen() {
+    attempt = 0; // connected again: reset the counter
+  },
+  onerror(err) {
+    // a fatal error can be rethrown here to stop reconnecting
+    const delay = Math.min(1000 * 2 ** attempt++, 30_000);
+    return delay; // 1s → 2s → 4s … capped at 30s
+  }
+});
+```
+
+Two things to note:
+
+- A number returned from `onerror` **overrides** the interval the server sent in `retry:`; when both exist, the return value wins.
+- The counter has to be reset in `onopen`. Otherwise a successful connection keeps inheriting the high value from the earlier failures.
+
+## Cancelling Fires Neither `onclose` Nor `onerror`
+
+Aborting through `signal` is an act of the **caller**, so:
+
+- the promise returned by `fetchEventSource` **resolves** (it does not reject);
+- `onclose` does **not** fire - its meaning is "the server ended the stream";
+- `onerror` does **not** fire - no retry flow is entered.
+
+To observe cancellation, listen on the controller you created yourself:
+
+```ts
+const ctrl = new AbortController();
+ctrl.signal.addEventListener('abort', () => {
+  console.log('cancelled by the caller');
+});
+
+fetchEventSource('/api/sse', {
+  signal: ctrl.signal,
+  onmessage: ev => console.log(ev.data)
+});
+```
+
 ## Related Pages
 
 - [Quick Start](../getting-started.md)

@@ -106,6 +106,54 @@ fetchEventSource('/api/sse', {
 
 许多服务端会周期性发送 `: keep-alive\n\n` 这类注释块以保活连接。按规范，没有 `data` 的块不会被派发，因此这类心跳**不会**触发 `onmessage`，也不会影响 `last-event-id` 或重连间隔；你不需要为此写过滤逻辑。
 
+## 退避重连（避免重连风暴）
+
+默认重连间隔是固定的：1000ms，或服务端 `retry:` 下发的值。客户端一多，一次性断线后所有客户端会在同一时刻重连，把负载成倍放大。
+
+因为 `onerror` 的返回值就是下次间隔，退避不需要额外 API，几行即可：
+
+```ts
+let attempt = 0;
+
+fetchEventSource('/api/sse', {
+  onopen() {
+    attempt = 0; // 连上了就重置
+  },
+  onerror(err) {
+    // 致命错误直接抛出以停止重连
+    const delay = Math.min(1000 * 2 ** attempt++, 30_000);
+    return delay; // 1s → 2s → 4s … 封顶 30s
+  }
+});
+```
+
+注意两点：
+
+- 一旦 `onerror` 返回数字，它会**覆盖**服务端通过 `retry:` 下发的间隔；两者同时存在时以返回值为准。
+- 重置计数器必须放在 `onopen` 里，否则一次成功连接后仍会继承之前的高退避值。
+
+## 取消连接时不会触发 `onclose` / `onerror`
+
+通过 `signal` 取消是**调用方主动行为**，因此：
+
+- `fetchEventSource` 返回的 Promise 会 **resolve**，不会 reject；
+- `onclose` **不会**触发——它的语义是“服务端结束了流”；
+- `onerror` **不会**触发——不进入重试流程。
+
+要感知取消，监听你自己创建的那个 controller 即可：
+
+```ts
+const ctrl = new AbortController();
+ctrl.signal.addEventListener('abort', () => {
+  console.log('用户主动取消');
+});
+
+fetchEventSource('/api/sse', {
+  signal: ctrl.signal,
+  onmessage: ev => console.log(ev.data)
+});
+```
+
 ## 相关页面
 
 - [快速开始](../getting-started.md)
