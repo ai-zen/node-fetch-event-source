@@ -1,5 +1,10 @@
 # Node Fetch Event Source
 
+[![npm version](https://img.shields.io/npm/v/@ai-zen/node-fetch-event-source?style=flat-square)](https://www.npmjs.com/package/@ai-zen/node-fetch-event-source)
+[![npm downloads](https://img.shields.io/npm/dm/@ai-zen/node-fetch-event-source?style=flat-square)](https://www.npmjs.com/package/@ai-zen/node-fetch-event-source)
+[![node engine](https://img.shields.io/node/v/@ai-zen/node-fetch-event-source?style=flat-square)](https://github.com/ai-zen/node-fetch-event-source/blob/main/package.json)
+[![types](https://img.shields.io/npm/types/@ai-zen/node-fetch-event-source?style=flat-square)](https://github.com/ai-zen/node-fetch-event-source/blob/main/docs/en/api/index.md)
+[![license](https://img.shields.io/npm/l/@ai-zen/node-fetch-event-source?style=flat-square)](https://github.com/ai-zen/node-fetch-event-source/blob/main/LICENSE)
 
 This package is a fork of [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source), published as `@ai-zen/node-fetch-event-source`.
 
