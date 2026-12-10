@@ -102,6 +102,10 @@ fetchEventSource('/api/sse', {
 });
 ```
 
+## 心跳（keep-alive）
+
+许多服务端会周期性发送 `: keep-alive\n\n` 这类注释块以保活连接。按规范，没有 `data` 的块不会被派发，因此这类心跳**不会**触发 `onmessage`，也不会影响 `last-event-id` 或重连间隔；你不需要为此写过滤逻辑。
+
 ## 相关页面
 
 - [快速开始](../getting-started.md)

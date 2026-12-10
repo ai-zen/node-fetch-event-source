@@ -15,10 +15,18 @@ outline: deep
 - 可在解析事件流之前访问 `Response` 对象，用于对网关或上游错误的二次校验。
 - 当连接中断或出错时，可完全自定义重试策略，而不是由浏览器静默重试有限次后放弃。
 
+## 关于本仓库（fork）
+
+本仓库是 [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source) 的 fork，以 `@ai-zen/node-fetch-event-source` 的名称发布。
+
+- **问题反馈**：请提到[本仓库的 issue 板块](https://github.com/ai-zen/node-fetch-event-source/issues)——本包的维护与修复都发生在这里。上游代码自 2023 年初起基本停更，提到上游 tracker 的报告很可能无人处理；若同一问题在上游原版也能复现，可以在上游留一条交叉链接，但修复仍会落在本仓库。issue 按 best-effort 处理，不承诺响应时间。
+- **与上游的主要差异**：完整的 Node.js 支持（全局 `fetch` 缺失时回退到 `cross-fetch`）；同时提供 CJS 与 ESM 双构建；按 Event Stream 规范不再派发 `data` 为空的消息。
+
 ## 环境要求
 
-- 运行时：Node.js（TypeScript 编译目标为 **ES2017**）或所有主流的常青浏览器（Chrome、Firefox、Safari、Edge）。
+- 运行时：Node.js **>= 18**（该版本起提供全局 `AbortController` 与 `fetch`；TypeScript 编译目标为 **ES2017**），或所有主流的常青浏览器（Chrome、Firefox、Safari、Edge）。
 - 依赖：`cross-fetch`（`^4.0.0`），在全局 `fetch` 不可用时作为回退实现。
+- 开发与测试环境需要 Node.js >= 22.12（vitest 5 的要求）。
 - 兼容性提示：旧版 Edge（< 79）需要先 polyfill `TextDecoder`，例如：
 
 ```js
@@ -36,6 +44,20 @@ npm install @ai-zen/node-fetch-event-source
 ```bash
 pnpm add @ai-zen/node-fetch-event-source
 ```
+
+## 模块格式
+
+包同时提供 CJS 与 ESM 两份构建，并由 `exports` 字段按 `import` / `require` 条件分发，类型声明同样分发：
+
+```ts
+import { fetchEventSource } from '@ai-zen/node-fetch-event-source'; // ESM
+```
+
+```js
+const { fetchEventSource } = require('@ai-zen/node-fetch-event-source'); // CommonJS
+```
+
+原生 Node ESM、各类打包器，以及 TypeScript（`moduleResolution` 为 `node16` 或 `bundler`）都可直接使用。
 
 ## 快速示例
 

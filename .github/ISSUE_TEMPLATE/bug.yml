@@ -1,0 +1,81 @@
+name: Bug report
+description: Something in @ai-zen/node-fetch-event-source does not behave as documented
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. This package has no maintainer on call, so issues are handled on a best-effort
+        basis - there is no response-time promise. A report that stalls is almost always missing the version,
+        the runtime, or a minimal reproduction, so please fill the fields below in.
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: The exact version from your lockfile.
+      placeholder: 2.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime and module format
+      description: How the package is loaded. Select every one that applies.
+      multiple: true
+      options:
+        - Node.js, ESM (import)
+        - Node.js, CommonJS (require)
+        - Browser or Node through a bundler (Vite, webpack, esbuild, ...)
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      description: Output of `node -v`. Leave empty if Node.js is not involved.
+      placeholder: v22.12.0
+  - type: dropdown
+    id: upstream
+    attributes:
+      label: Does the same problem happen with the upstream package?
+      description: |
+        Try the same reproduction against @microsoft/fetch-event-source. This is the quickest way to tell
+        whether the problem is inherited from upstream or introduced by this fork (Node.js support, the
+        CJS/ESM build, the empty-message dispatch behaviour, the toolchain).
+      options:
+        - Did not try
+        - No - it only happens with @ai-zen/node-fetch-event-source
+        - Yes - it happens with @microsoft/fetch-event-source as well
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: >
+        A short snippet or a repository link. If the bug involves the event stream itself, include the
+        server side too - the exact bytes written to the response are often what matters.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What you expected to happen, and where that expectation comes from (docs, upstream behaviour, the Event Stream specification).
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead. Include the full error, stack trace and any ERR_* code.
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Relevant documentation
+      description: If `docs/zh` or `docs/en` describes a behaviour that does not match, link the page here.

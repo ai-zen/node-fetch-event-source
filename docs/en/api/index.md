@@ -39,7 +39,7 @@ It extends [`RequestInit`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 | `headers` | `Record<string, string>` | The request headers. **Only supports a plain object format**, not a `Headers` instance. If `accept` is not set, it is defaulted to `EventStreamContentType`. |
 | `signal` | `AbortSignal` | From `RequestInit`. When aborted, resources are released and it resolves. |
 | `onopen` | `(response: Response) => Promise<void>` | Called when a response is received, used to validate that the response matches expectations (throw if it does not). When absent, the default validation is used: the `Content-Type` must start with `text/event-stream`. |
-| `onmessage` | `(ev: EventSourceMessage) => void` | Called for each complete event message received. **All** events trigger it, including those with a custom `event` field. |
+| `onmessage` | `(ev: EventSourceMessage) => void` | Called for each complete event message received. **All** events trigger it, including those with a custom `event` field. Note that blocks carrying **no `data`** (keep-alive comments such as `: keep-alive`, or `id`/`retry`-only blocks) are not dispatched, as the Event Stream specification requires. |
 | `onclose` | `() => void` | Called when the response stream ends. If you do not want the server to close the connection, you can throw here to trigger a reconnection. |
 | `onerror` | `(err: any) => number \| null \| undefined \| void` | Called for any error (request, parsing, exceptions thrown in callbacks, etc.) to control the retry strategy: return a number in milliseconds as the next reconnection interval; rethrow an exception to stop the whole operation. When unspecified or returning `undefined`/`null`, it is treated as retriable and retries at the default 1000ms (or the server-specified `retry:` value). |
 | `openWhenHidden` | `boolean` | If `true`, keeps the connection open when the page is hidden. By default, `fetchEventSource` closes the connection when the document is hidden (not visible) and automatically reconnects with `last-event-id` when it becomes visible again. |
@@ -73,6 +73,13 @@ The field semantics follow the [Event Stream interpretation](https://html.spec.w
 - `id`, `event`, `data` are initialized to an **empty string** when absent.
 - Multiple `data:` lines are concatenated into a single string joined by `\n` (e.g., `Foo`, `Bar`, blank line, `Baz` yields `'Foo\nBar\n\nBaz'`).
 - `retry:` only accepts integers; non-integers are ignored.
+- If a block's `data` buffer is empty (the block holds only comments, or only `id`/`retry`), the message is **not** dispatched; the side effects of `id` and `retry` still apply (`last-event-id` and the retry interval are updated).
+
+## Module Formats and Environment
+
+- Runtime: Node.js **>= 18**, or any evergreen browser.
+- Both a CJS (`lib/cjs`) and an ESM (`lib/esm`) build are shipped; the `exports` map resolves them by the `import`/`require` condition, and type declarations are distributed alongside.
+- Development and tests require Node.js >= 22.12 (vitest 5).
 
 ## Internal Parsing Functions (Non-Public API)
 

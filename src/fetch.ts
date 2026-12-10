@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 
-import { EventSourceMessage, getBytes, getLines, getMessages } from './parse';
-import crossFetch from 'cross-fetch'
+import { EventSourceMessage, getBytes, getLines, getMessages } from './parse.js';
+import crossFetch from 'cross-fetch';
 
 export const EventStreamContentType = 'text/event-stream';
 
@@ -24,7 +24,9 @@ export interface FetchEventSourceInit extends RequestInit {
     /**
      * Called when a message is received. NOTE: Unlike the default browser
      * EventSource.onmessage, this callback is called for _all_ events,
-     * even ones with a custom `event` field.
+     * even ones with a custom `event` field. Blocks that carry no `data` field
+     * at all (comments such as `: keep-alive`, or `id`/`retry`-only blocks) are
+     * not dispatched, per the Event Stream specification.
      */
     onmessage?: (ev: EventSourceMessage) => void;
 
@@ -74,9 +76,9 @@ export function fetchEventSource(input: RequestInfo, {
             headers.accept = EventStreamContentType;
         }
 
-        let curRequestController: AbortController;
+        let curRequestController: AbortController | undefined;
         function onVisibilityChange() {
-            curRequestController.abort(); // close existing request on every visibility change
+            curRequestController?.abort(); // close existing request on every visibility change
             if (!document.hidden) {
                 create(); // page is now visible again, recreate request.
             }
@@ -87,13 +89,13 @@ export function fetchEventSource(input: RequestInfo, {
         }
 
         let retryInterval = DefaultRetryInterval;
-        let retryTimer = undefined as any | undefined;
+        let retryTimer: ReturnType<typeof setTimeout> | undefined;
         function dispose() {
             if ((typeof document !== 'undefined') && !openWhenHidden) {
                 document.removeEventListener('visibilitychange', onVisibilityChange);
             }
             clearTimeout(retryTimer);
-            curRequestController.abort();
+            curRequestController?.abort();
         }
 
         // if the incoming signal aborts, dispose resources and resolve:
@@ -110,12 +112,17 @@ export function fetchEventSource(input: RequestInfo, {
 
         const onopen = inputOnOpen ?? defaultOnOpen;
         async function create() {
-            curRequestController = new AbortController();
+            // track the controller of *this* attempt: an error from an attempt
+            // we already aborted ourselves must never schedule a retry, even if
+            // another attempt has started in the meantime (e.g. the page became
+            // visible again while the aborted read was still unwinding).
+            const requestController = new AbortController();
+            curRequestController = requestController;
             try {
                 const response = await fetchFn(input, {
                     ...rest,
                     headers,
-                    signal: curRequestController.signal,
+                    signal: requestController.signal,
                 });
 
                 await onopen(response);
@@ -136,7 +143,7 @@ export function fetchEventSource(input: RequestInfo, {
                 dispose();
                 resolve();
             } catch (err) {
-                if (!curRequestController.signal.aborted) {
+                if (!requestController.signal.aborted) {
                     // if we haven't aborted the request ourselves:
                     try {
                         // check if we need to retry:

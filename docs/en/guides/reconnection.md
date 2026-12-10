@@ -102,6 +102,10 @@ fetchEventSource('/api/sse', {
 });
 ```
 
+## Keep-alive Heartbeats
+
+Many servers periodically send a comment block such as `: keep-alive\n\n` to hold the connection open. Per the specification a block without `data` is never dispatched, so such heartbeats do **not** reach `onmessage` and do not touch `last-event-id` or the retry interval — there is no filtering to write on your side.
+
 ## Related Pages
 
 - [Quick Start](../getting-started.md)

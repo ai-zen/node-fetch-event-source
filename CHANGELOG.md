@@ -1,5 +1,54 @@
 # CHANGELOG
 
+## 2.2.0
+
+Tooling and correctness release. The public API is unchanged, but note the `onmessage` dispatch
+behaviour described under "Changed".
+
+### Fixed
+- **The ESM build could not be loaded by native Node ESM.** `lib/esm` was emitted with
+  extensionless relative imports (`import ... from './parse'`), which Node's ESM resolver rejects
+  with `ERR_MODULE_NOT_FOUND`; the `module` field only ever worked for bundlers. Relative imports
+  now carry explicit `.js` extensions and the package ships an `exports` map plus per-directory
+  `package.json` type stamps, so `import` and `require` both resolve to a working build.
+- An error raised by an attempt that had already been aborted internally could schedule a spurious
+  retry, because the retry decision inspected the mutable "current" `AbortController` instead of the
+  one belonging to the failed attempt. Reproduced when the page became visible again while the
+  aborted read was still unwinding.
+- Specification test files were compiled into `lib/cjs` and shipped in the published tarball.
+
+### Changed
+- **`onmessage` is no longer called for messages whose data buffer is empty.** Blocks consisting
+  only of comments (e.g. `: keep-alive`) or only of `id`/`retry` fields used to surface as
+  `{ id: '', event: '', data: '' }`, so consumers talking to a server with heartbeats had to filter
+  them out themselves. Per the [Event Stream specification](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation)
+  such a message is not dispatched at all. `id` and `retry` still take effect: `last-event-id` and
+  the retry interval are updated as before. This refines the "callback is called for _all_ messages"
+  behaviour introduced in 2.0.0.
+- Test runner replaced: jasmine + nyc → **vitest** (with `@vitest/coverage-v8`). `npm test` did not
+  exist before, the jasmine runner was never installed and CI could not pass; the suite now covers
+  `fetch.ts` (message delivery, request pass-through, `last-event-id` resumption, retry intervals,
+  `AbortSignal`, Page Visibility, custom `fetch` injection, `cross-fetch` fallback) as well as
+  `parse.ts`, at 100% statement/branch/function/line coverage.
+- Build toolchain upgraded to TypeScript 5.9: `module`/`moduleResolution` are `Node16` for the CJS
+  build and `ES2022`/`Bundler` for the ESM build.
+- Added `npm run typecheck`, `npm run coverage` and `npm run verify:dist`; the latter smoke-tests both
+  builds and runs as part of `prepublishOnly`.
+- CI matrix moved from Node 12/14 (both end-of-life, neither able to run the code) to Node 22/24, and
+  now runs typecheck, build, `verify:dist` and the tests.
+- Declared `engines: node >= 18`, the actual runtime floor (`AbortController` and a global `fetch`
+  are used). The test toolchain needs Node >= 22.12.
+- Repository metadata: `repository` and `bugs` now both point at this fork, and its issue tracker became the
+  place to report problems - the `bugs` field had been sending the package's npm "report a bug" link to the
+  upstream tracker, which has not received a code commit since early 2023. Added issue forms
+  (`.github/ISSUE_TEMPLATE`).
+- Line endings normalised to LF with a `.gitattributes`; `.nycrc`, `jasmine.json` and `.npmignore`
+  removed (the last is superseded by the `files` field).
+- Bilingual (zh/en) documentation under `docs/`.
+
+## 2.1.4
+Published without a changelog entry; no functional changes are recorded between 2.1.3 and 2.1.4.
+
 ## 2.1.3
 Supports browsers and nodejs.
 

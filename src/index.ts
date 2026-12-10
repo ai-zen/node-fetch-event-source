@@ -1,2 +1,3 @@
-export { fetchEventSource, FetchEventSourceInit, EventStreamContentType } from './fetch';
-export { EventSourceMessage } from './parse';
+export { fetchEventSource, EventStreamContentType } from './fetch.js';
+export type { FetchEventSourceInit } from './fetch.js';
+export type { EventSourceMessage } from './parse.js';

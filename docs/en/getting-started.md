@@ -12,6 +12,12 @@ outline: deep
 npm install @ai-zen/node-fetch-event-source
 ```
 
+CommonJS works too:
+
+```js
+const { fetchEventSource } = require('@ai-zen/node-fetch-event-source');
+```
+
 ## Minimal Example
 
 `fetchEventSource` continuously consumes the server event stream in the background and hands each event to `onmessage`:
@@ -27,6 +33,8 @@ await fetchEventSource('/api/sse', {
 ```
 
 `onmessage` is triggered for **all** events, including those with a custom `event` field (unlike the browser's built-in `EventSource.onmessage`, which only fires for the default `message` event).
+
+Blocks that carry **no `data`** are not dispatched: keep-alive comments such as `: keep-alive`, and blocks holding only `id` / `retry` fields, never reach `onmessage` (as the [Event Stream specification](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation) requires). `id` and `retry` still take effect — `last-event-id` and the retry interval are updated as usual — so you do not need to filter empty messages yourself.
 
 ## Sending a Request Body and Custom Headers
 
