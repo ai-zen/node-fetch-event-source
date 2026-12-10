@@ -1,41 +1,38 @@
-<!-- BEGIN MICROSOFT SECURITY.MD V0.0.5 BLOCK -->
+# Security Policy
 
-## Security
+This repository is a fork of [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source)
+and publishes `@ai-zen/node-fetch-event-source`.
 
-Microsoft takes the security of our software products and services seriously, which includes all source code repositories managed through our GitHub organizations, which include [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet), [Xamarin](https://github.com/xamarin), and [our GitHub organizations](https://opensource.microsoft.com/).
+**The security policy inherited from the original project no longer applies here.** The previous
+`SECURITY.md` directed reports to the Microsoft Security Response Center and to
+`secure@microsoft.com`; that process cannot handle problems in this fork, so a report sent there
+is lost. The upstream policy is kept at
+[Azure/fetch-event-source/SECURITY.md](https://github.com/Azure/fetch-event-source/blob/main/SECURITY.md)
+for reference only.
 
-If you believe you have found a security vulnerability in any Microsoft-owned repository that meets [Microsoft's definition of a security vulnerability](https://docs.microsoft.com/en-us/previous-versions/tn-archive/cc751383(v=technet.10)), please report it to us as described below.
+## Scope
 
-## Reporting Security Issues
+The code that matters for this package is `src/` - the fetch lifecycle (`fetch.ts`) and the
+event-stream parser (`parse.ts`) - plus the packaging in `package.json` and `scripts/`.
 
-**Please do not report security vulnerabilities through public GitHub issues.**
+Problems inherited from the upstream code are still in scope: they affect anyone installing this
+package, and fixes land here regardless of where they originated.
 
-Instead, please report them to the Microsoft Security Response Center (MSRC) at [https://msrc.microsoft.com/create-report](https://msrc.microsoft.com/create-report).
+## Reporting a vulnerability
 
-If you prefer to submit without logging in, send email to [secure@microsoft.com](mailto:secure@microsoft.com).  If possible, encrypt your message with our PGP key; please download it from the [Microsoft Security Response Center PGP Key page](https://www.microsoft.com/en-us/msrc/pgp-key-msrc).
+Please do **not** open a public issue for a security problem.
 
-You should receive a response within 24 hours. If for some reason you do not, please follow up via email to ensure we received your original message. Additional information can be found at [microsoft.com/msrc](https://www.microsoft.com/msrc). 
+Use GitHub's private reporting for this repository: **Security → Report a vulnerability**
+(<https://github.com/ai-zen/node-fetch-event-source/security/advisories/new>). That opens a
+private advisory only the maintainer can see.
 
-Please include the requested information listed below (as much as you can provide) to help us better understand the nature and scope of the possible issue:
+If that page is not available, open a public issue saying only that you have a security report
+and how you can be reached - no details - and a private channel will be arranged.
 
-  * Type of issue (e.g. buffer overflow, SQL injection, cross-site scripting, etc.)
-  * Full paths of source file(s) related to the manifestation of the issue
-  * The location of the affected source code (tag/branch/commit or direct URL)
-  * Any special configuration required to reproduce the issue
-  * Step-by-step instructions to reproduce the issue
-  * Proof-of-concept or exploit code (if possible)
-  * Impact of the issue, including how an attacker might exploit the issue
+There is no bug bounty and no response-time guarantee: this fork is maintained on a best-effort
+basis.
 
-This information will help us triage your report more quickly.
+## Supported versions
 
-If you are reporting for a bug bounty, more complete reports can contribute to a higher bounty award. Please visit our [Microsoft Bug Bounty Program](https://microsoft.com/msrc/bounty) page for more details about our active programs.
-
-## Preferred Languages
-
-We prefer all communications to be in English.
-
-## Policy
-
-Microsoft follows the principle of [Coordinated Vulnerability Disclosure](https://www.microsoft.com/en-us/msrc/cvd).
-
-<!-- END MICROSOFT SECURITY.MD BLOCK -->
+Fixes go into the latest published minor line (`2.3.x` at the time of writing). Older lines are
+not backpatched - upgrade to the latest release, which is the one the fix will be published in.
