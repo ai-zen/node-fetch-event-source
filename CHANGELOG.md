@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## 2.2.1
 
 ### Fixed
 - An `AbortSignal` that was **already aborted** before the call was silently ignored: the
