@@ -1,8 +1,8 @@
 {
     "compilerOptions": {
         "target": "ES2017",
-        "module": "commonjs",
-        "moduleResolution": "node",
+        "module": "Node16",
+        "moduleResolution": "Node16",
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "rootDir": "src",
@@ -18,8 +18,12 @@
         "lib": [
             "ESNext"
         ],
-        "types": [
-            "jasmine"
-        ]
-    }
+        "types": []
+    },
+    "include": [
+        "src"
+    ],
+    "exclude": [
+        "src/**/*.spec.ts"
+    ]
 }

@@ -142,8 +142,16 @@ export function getMessages(
     // return a function that can process each incoming line buffer:
     return function onLine(line: Uint8Array, fieldLength: number) {
         if (line.length === 0) {
-            // empty line denotes end of message. Trigger the callback and start a new message:
-            onMessage?.(message);
+            // empty line denotes end of message. Per the spec, a message whose data
+            // buffer is still empty is not dispatched at all: that is what keeps
+            // blocks made up only of comments (e.g. `: keep-alive`) or only of
+            // `id`/`retry` fields from surfacing as empty events. Those two fields
+            // have already been reported through onId/onRetry just above, so
+            // nothing is lost by not dispatching.
+            // https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation
+            if (message.data !== '') {
+                onMessage?.(message);
+            }
             message = newMessage();
         } else if (fieldLength > 0) { // exclude comments and lines with no values
             // line is of format "<field>:<value>" or "<field>: <value>"

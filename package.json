@@ -1,31 +1,55 @@
 {
-  "name": "@ai-zen/node-fetch-event-source",
-  "version": "2.1.4",
-  "description": "A better API for making Event Source requests, with all the features of fetch",
-  "homepage": "https://github.com/Azure/fetch-event-source#readme",
-  "repository": "github:ai-zen/node-fetch-event-source",
-  "bugs": {
-    "url": "https://github.com/Azure/fetch-event-source/issues"
-  },
-  "author": "Microsoft",
-  "license": "MIT",
-  "main": "lib/cjs/index.js",
-  "module": "lib/esm/index.js",
-  "types": "lib/cjs/index.d.ts",
-  "sideEffects": false,
-  "scripts": {
-    "clean": "rimraf ./lib ./coverage",
-    "prebuild": "npm run clean",
-    "build": "tsc && tsc -p tsconfig.esm.json",
-    "prepublishOnly": "npm run build"
-  },
-  "dependencies": {
-    "cross-fetch": "^4.0.0"
-  },
-  "devDependencies": {
-    "@types/jasmine": "^4.3.1",
-    "rimraf": "^3.0.2",
-    "source-map-support": "^0.5.19",
-    "typescript": "^4.2.4"
-  }
+    "name": "@ai-zen/node-fetch-event-source",
+    "version": "2.2.0",
+    "description": "A better API for making Event Source requests, with all the features of fetch",
+    "homepage": "https://github.com/ai-zen/node-fetch-event-source#readme",
+    "repository": "github:ai-zen/node-fetch-event-source",
+    "bugs": {
+        "url": "https://github.com/ai-zen/node-fetch-event-source/issues"
+    },
+    "author": "Microsoft",
+    "license": "MIT",
+    "main": "lib/cjs/index.js",
+    "module": "lib/esm/index.js",
+    "types": "lib/cjs/index.d.ts",
+    "exports": {
+        ".": {
+            "types": {
+                "import": "./lib/esm/index.d.ts",
+                "require": "./lib/cjs/index.d.ts"
+            },
+            "import": "./lib/esm/index.js",
+            "require": "./lib/cjs/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "sideEffects": false,
+    "files": [
+        "lib",
+        "CHANGELOG.md"
+    ],
+    "engines": {
+        "node": ">=18"
+    },
+    "scripts": {
+        "clean": "rimraf ./lib ./coverage",
+        "prebuild": "npm run clean",
+        "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json && node ./scripts/postbuild.mjs",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.spec.json",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "coverage": "vitest run --coverage",
+        "verify:dist": "node ./scripts/verify-dist.mjs",
+        "prepublishOnly": "npm run typecheck && npm run build && npm run verify:dist && npm test"
+    },
+    "dependencies": {
+        "cross-fetch": "^4.0.0"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "@vitest/coverage-v8": "^5.1.2",
+        "rimraf": "^3.0.2",
+        "typescript": "^5.9.3",
+        "vitest": "^5.1.2"
+    }
 }

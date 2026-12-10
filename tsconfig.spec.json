@@ -1,0 +1,17 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "module": "ES2022",
+        "moduleResolution": "Bundler",
+        "rootDir": ".",
+        "types": [
+            "node"
+        ],
+        "noEmit": true
+    },
+    "include": [
+        "src/**/*.spec.ts",
+        "vitest.config.mts"
+    ],
+    "exclude": []
+}

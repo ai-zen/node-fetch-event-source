@@ -5,7 +5,7 @@
     "zh": "基于 Fetch 的 SSE 事件流消费库，支持请求方法/头/体、Abort 与自定义重连策略",
     "en": "A Fetch API based SSE event stream consumer that supports request method/headers/body, Abort, and custom reconnection strategies"
   },
-  "version": "2.1.4",
+  "version": "2.2.0",
   "docsRoot": "docs",
   "locales": ["zh", "en"],
   "defaultLocale": "zh",

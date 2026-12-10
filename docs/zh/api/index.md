@@ -39,7 +39,7 @@ function fetchEventSource(
 | `headers` | `Record<string, string>` | 请求头。**仅支持普通对象格式**，不兼容 `Headers` 实例。若未设置 `accept`，会默认填充为 `EventStreamContentType`。 |
 | `signal` | `AbortSignal` | 来自 `RequestInit`。中止时会释放资源并 resolve。 |
 | `onopen` | `(response: Response) => Promise<void>` | 收到响应时调用，用于校验响应是否符合预期（不匹配则抛出）。缺省时使用默认校验：`Content-Type` 需以 `text/event-stream` 开头。 |
-| `onmessage` | `(ev: EventSourceMessage) => void` | 每收到一条完整事件消息时调用。**所有**事件都会触发，包括自定义 `event` 字段。 |
+| `onmessage` | `(ev: EventSourceMessage) => void` | 每收到一条完整事件消息时调用。**所有**事件都会触发，包括自定义 `event` 字段。注意：**不含 `data` 的块不会派发**（如 `: keep-alive` 心跳注释、仅含 `id`/`retry` 的块），这是 Event Stream 规范的要求。 |
 | `onclose` | `() => void` | 响应流结束时调用。若不希望服务端关闭连接，可在此抛出异常以触发重连。 |
 | `onerror` | `(err: any) => number \| null \| undefined \| void` | 任意错误（请求、解析、回调内抛出的异常等）时调用，用于控制重试策略：返回毫秒数作为下次重连间隔；若重新抛出异常则停止整个操作。未指定或返回 `undefined`/`null` 时视为可重试，默认按 1000ms（或服务端 `retry:` 指定值）重试。 |
 | `openWhenHidden` | `boolean` | 若为 `true`，页面隐藏时仍保持连接。默认情况下，`fetchEventSource` 会在页面隐藏（document 不可见）时关闭连接，并在重新可见时自动携带 `last-event-id` 重连。 |
@@ -73,6 +73,13 @@ interface EventSourceMessage {
 - `id`、`event`、`data` 在未出现时初始化为**空字符串**。
 - 多条 `data:` 行会被拼接为单字符串，用 `\n` 连接（如 `Foo`、`Bar`、空行、`Baz` 会得到 `'Foo\nBar\n\nBaz'`）。
 - `retry:` 只接受整数，非整数会被忽略。
+- 若一个块的 `data` 缓冲区为空（例如整块只有注释，或只有 `id`/`retry`），该消息**不会**被派发；不过 `id` 与 `retry` 的副作用照常生效（更新 `last-event-id` 与重连间隔）。
+
+## 模块格式与环境
+
+- 运行时要求 Node.js **>= 18**，或任意常青浏览器。
+- 同时提供 CJS（`lib/cjs`）与 ESM（`lib/esm`）双构建，`exports` 按 `import`/`require` 条件分发，类型声明一并分发。
+- 开发与测试环境需要 Node.js >= 22.12（vitest 5）。
 
 ## 内部解析函数（非公开 API）
 

@@ -1,5 +1,5 @@
-# This workflow will do a clean install of node dependencies, build the source code and run tests across different versions of node
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-nodejs-with-github-actions
+# This workflow cleans and installs dependencies, then typechecks, builds and
+# tests the package on every supported Node.js release.
 
 name: Node.js CI
 
@@ -15,15 +15,21 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [12.x, 14.x]
+        # vitest 5 requires Node >= 22.12 in development; the published package
+        # itself only needs Node >= 18 (see "engines").
+        node-version: [ 22.x, 24.x ]
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v1
+      uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
+        cache: npm
     - run: npm ci
-    - run: npm run build --if-present
+    - run: npm run typecheck
+    - run: npm run build
+    - run: npm run verify:dist
     - run: npm test

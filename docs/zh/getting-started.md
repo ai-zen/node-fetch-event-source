@@ -12,6 +12,12 @@ outline: deep
 npm install @ai-zen/node-fetch-event-source
 ```
 
+也支持 CommonJS：
+
+```js
+const { fetchEventSource } = require('@ai-zen/node-fetch-event-source');
+```
+
 ## 最小示例
 
 `fetchEventSource` 会在后台持续消费服务端事件流，并把每条事件交给 `onmessage`：
@@ -27,6 +33,8 @@ await fetchEventSource('/api/sse', {
 ```
 
 `onmessage` 会被**所有**事件触发，包括带有自定义 `event` 字段的事件（这一点与浏览器内置 `EventSource.onmessage` 不同——后者只触发默认的 `message` 事件）。
+
+但**没有 `data` 的块不会被派发**：`: keep-alive` 这类心跳注释，或只含 `id` / `retry` 字段的块，都不会触发 `onmessage`（与 [Event Stream 规范](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation) 一致）。`id` 与 `retry` 仍然生效——`last-event-id` 与重连间隔照常更新，因此你不需要自己过滤空消息。
 
 ## 发送请求体与自定义头
 

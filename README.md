@@ -1,5 +1,12 @@
 # Node Fetch Event Source
-This package forked from [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source) 
+
+This package is a fork of [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source), published as `@ai-zen/node-fetch-event-source`.
+
+> **Issues**: report them [here](https://github.com/ai-zen/node-fetch-event-source/issues) - this is where the
+> package is maintained and where fixes land. The upstream code has been dormant since early 2023, so a report
+> filed on the [upstream tracker](https://github.com/Azure/fetch-event-source/issues) is unlikely to be acted on.
+> If the same problem reproduces with the upstream package, a cross-link there is welcome, but the fix still
+> happens here. Issues are handled on a best-effort basis, with no response-time promise.
 
 This package provides a better API for making [Event Source requests](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) - also known as server-sent events - with all the features available in the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API).
 
@@ -22,6 +29,16 @@ In addition, this library also plugs into the browser's [Page Visibility API](ht
 npm install @ai-zen/node-fetch-event-source
 ```
 
+Both module formats are supported and resolved through the `exports` map:
+
+```ts
+import { fetchEventSource } from '@ai-zen/node-fetch-event-source';
+```
+
+```js
+const { fetchEventSource } = require('@ai-zen/node-fetch-event-source');
+```
+
 # Usage
 ```ts
 // BEFORE:
@@ -39,6 +56,12 @@ await fetchEventSource('/api/sse', {
     }
 });
 ```
+
+`onmessage` is called for every event that carries data, including ones with a custom `event` field.
+Blocks that carry no data at all - keep-alive comments such as `: ping`, or blocks holding nothing but
+`id`/`retry` fields - are not dispatched, per the [Event Stream spec](https://html.spec.whatwg.org/multipage/server-sent-events.html#event-stream-interpretation).
+Those two fields still take effect (`last-event-id` and the retry interval are updated), so heartbeats
+stay silent without losing resumption.
 
 You can pass in all the [other parameters](https://developer.mozilla.org/en-US/docs/Web/API/WindowOrWorkerGlobalScope/fetch#Parameters) exposed by the default fetch API, for example:
 ```ts
@@ -94,10 +117,23 @@ fetchEventSource('/api/sse', {
 ```
 
 # Compatibility
-This library is written in typescript and targets ES2017 features supported by nodejs and all evergreen browsers (Chrome, Firefox, Safari, Edge.) You might need to [polyfill TextDecoder](https://www.npmjs.com/package/fast-text-encoding) for old Edge (versions < 79), though:
+This library is written in typescript and targets ES2017 features supported by Node.js (>= 18) and all evergreen browsers (Chrome, Firefox, Safari, Edge.) Node.js 18 is the floor because the code relies on a global `AbortController` and prefers a global `fetch`, falling back to `cross-fetch` when there is none. You might need to [polyfill TextDecoder](https://www.npmjs.com/package/fast-text-encoding) for old Edge (versions < 79), though:
 ```js
 require('fast-text-encoding');
 ```
+
+# Development
+
+```sh
+npm install         # NODE_ENV must not be "production", or devDependencies are skipped
+npm run typecheck
+npm run build       # lib/cjs + lib/esm, stamped for Node's module resolution
+npm run verify:dist # smoke-loads both builds
+npm test            # vitest
+npm run coverage
+```
+
+The test toolchain needs Node.js >= 22.12 (vitest 5); the published package itself runs on Node >= 18.
 
 # Contributing
 

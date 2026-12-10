@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Upstream project (Azure/fetch-event-source)
+    url: https://github.com/Azure/fetch-event-source/issues
+    about: The project this package was forked from. Its code has been dormant since early 2023, so fixes happen here. A cross-link there is welcome when the same behaviour exists upstream, but do not expect it to be acted on.
+  - name: Documentation (zh / en)
+    url: https://github.com/ai-zen/node-fetch-event-source/tree/main/docs
+    about: Quick start, API reference, and reconnection / error handling, in Chinese and English.

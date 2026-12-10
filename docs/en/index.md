@@ -15,10 +15,18 @@ Compared with the browser's built-in [`EventSource`](https://developer.mozilla.o
 - You can access the `Response` object before parsing the event stream, for secondary validation of gateway or upstream errors.
 - When the connection is interrupted or an error occurs, you have full control over the retry strategy, instead of the browser silently retrying a few times and then giving up.
 
+## About This Repository (Fork)
+
+This repository is a fork of [Azure/fetch-event-source](https://github.com/Azure/fetch-event-source), published as `@ai-zen/node-fetch-event-source`.
+
+- **Issues**: report them [here](https://github.com/ai-zen/node-fetch-event-source/issues) - this is where the package is maintained and where fixes land. The upstream code has been dormant since early 2023, so a report filed on the [upstream tracker](https://github.com/Azure/fetch-event-source/issues) is unlikely to be acted on. If the same problem reproduces with the upstream package, a cross-link there is welcome, but the fix still happens here. Issues are handled on a best-effort basis, with no response-time promise.
+- **What the fork changes**: full Node.js support (falling back to `cross-fetch` when no global `fetch` exists), a dual CJS/ESM build, and — per the Event Stream specification — no dispatch of messages whose `data` is empty.
+
 ## Environment Requirements
 
-- Runtime: Node.js (TypeScript compiles to **ES2017**) or all mainstream evergreen browsers (Chrome, Firefox, Safari, Edge).
+- Runtime: Node.js **>= 18** (which provides a global `AbortController` and `fetch`; TypeScript compiles to **ES2017**), or all mainstream evergreen browsers (Chrome, Firefox, Safari, Edge).
 - Dependency: `cross-fetch` (`^4.0.0`), used as a fallback when a global `fetch` is unavailable.
+- Development and tests require Node.js >= 22.12 (a vitest 5 requirement).
 - Compatibility note: legacy Edge (< 79) requires a `TextDecoder` polyfill, for example:
 
 ```js
@@ -36,6 +44,20 @@ You can also use pnpm or yarn:
 ```bash
 pnpm add @ai-zen/node-fetch-event-source
 ```
+
+## Module Formats
+
+The package ships both a CJS and an ESM build, resolved by the `exports` map according to the `import` / `require` condition. Type declarations are distributed the same way:
+
+```ts
+import { fetchEventSource } from '@ai-zen/node-fetch-event-source'; // ESM
+```
+
+```js
+const { fetchEventSource } = require('@ai-zen/node-fetch-event-source'); // CommonJS
+```
+
+Native Node ESM, bundlers, and TypeScript (`moduleResolution` set to `node16` or `bundler`) all work out of the box.
 
 ## Quick Example
 
